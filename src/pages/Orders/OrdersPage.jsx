@@ -23,16 +23,19 @@ import {
   cancelOrderService,
 } from "../../services/storageService";
 import { useAuth } from "../../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 const PAGE_SIZE = 8;
 
 export default function OrdersPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [selectedCat, setSelectedCat] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [note, setNote] = useState("");
   const [cart, setCart] = useState([]);
 
@@ -49,7 +52,7 @@ export default function OrdersPage() {
     const matchSearch =
       p.product_name.toLowerCase().includes(search.toLowerCase()) ||
       p.color.toLowerCase().includes(search.toLowerCase());
-    return matchCat && matchSearch;
+    return matchCat && matchSearch && p.status === "ACTIVE";
   });
 
   useEffect(() => {
@@ -121,16 +124,18 @@ export default function OrdersPage() {
 
   const handleCreateOrder = () => {
     try {
-      createOrderService({
+      const created = createOrderService({
         customer_name: customerName,
+        customer_phone: customerPhone,
         employee_id: user.user_id,
         items: cart,
         note,
       });
-      message.success("Đã tạo đơn hàng! Chuyển sang mục Thanh toán để thu tiền.");
+      message.success(`Đã tạo ${created.order_id}, giữ hàng và chuyển thông tin cho thu ngân.`);
       setCart([]);
       setNote("");
       setCustomerName("");
+      setCustomerPhone("");
       refresh();
     } catch (err) {
       message.error(err.message);
@@ -316,6 +321,7 @@ export default function OrdersPage() {
                 style={{ width: "100%" }}
                 value={customerName}
                 onChange={(val) => setCustomerName(val)}
+                onSelect={(val) => setCustomerPhone(db.customers.find(c => c.full_name === val)?.phone || "")}
                 placeholder="Nhập tên khách hàng (VD: Nguyễn Văn A)..."
                 allowClear
                 options={db.customers.map((c) => ({
@@ -328,6 +334,7 @@ export default function OrdersPage() {
                     .includes(inputValue.toLowerCase())
                 }
               />
+              <Input style={{ marginTop: 8 }} aria-label="Số điện thoại khách hàng" placeholder="Số điện thoại (không bắt buộc)" value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} maxLength={10} />
             </div>
 
             {cart.length === 0 ? (
@@ -460,8 +467,10 @@ export default function OrdersPage() {
             },
             {
               title: "Thao tác",
-              render: (_, row) =>
-                row.status === "PENDING" ? (
+              render: (_, row) => <Space wrap>
+                <Button size="small" onClick={() => navigate(`/flow?order=${row.order_id}`)}>Chi tiết / Luồng</Button>
+                {user.role === "Admin" && row.status === "PENDING" && <Button size="small" type="primary" onClick={() => navigate(`/payments?order=${row.order_id}`)}>Chuyển thu ngân</Button>}
+                {row.status === "PENDING" ? (
                   <Popconfirm
                     title="Hủy đơn này và hoàn lại tồn kho?"
                     onConfirm={() => handleCancelOrder(row.order_id)}
@@ -470,7 +479,8 @@ export default function OrdersPage() {
                       Hủy đơn
                     </Button>
                   </Popconfirm>
-                ) : null,
+                ) : null}
+              </Space>,
             },
           ]}
         />

@@ -23,10 +23,13 @@ import {
   updateProductService,
   deleteProductService,
 } from "../../services/storageService";
+import { useAuth } from "../../contexts/AuthContext";
 
 const PAGE_SIZE = 8;
 
 export default function ProductsPage() {
+  const { user } = useAuth();
+  const canManage = user.role === "Admin";
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [brandFilter, setBrandFilter] = useState("ALL");
@@ -78,7 +81,7 @@ export default function ProductsPage() {
         ram: "8GB",
         import_price: 10000000,
         selling_price: 12000000,
-        quantity: 10,
+        quantity: 0,
         status: "ACTIVE",
       });
     }
@@ -103,9 +106,11 @@ export default function ProductsPage() {
   };
 
   const handleDelete = (id) => {
-    deleteProductService(id);
-    message.success("Đã xóa sản phẩm");
-    refresh();
+    try {
+      deleteProductService(id);
+      message.success("Đã xóa sản phẩm");
+      refresh();
+    } catch (err) { message.error(err.message); }
   };
 
   return (
@@ -148,7 +153,7 @@ export default function ProductsPage() {
               />
             </Space>
           </Col>
-          <Col>
+          {canManage && <Col>
             <Button
               className="btn-add-primary"
               icon={<Plus size={16} />}
@@ -156,7 +161,7 @@ export default function ProductsPage() {
             >
               Thêm sản phẩm
             </Button>
-          </Col>
+          </Col>}
         </Row>
       </Card>
 
@@ -222,7 +227,7 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              <div
+              {canManage && <div
                 style={{
                   display: "grid",
                   gridTemplateColumns: "1fr 1fr",
@@ -247,7 +252,7 @@ export default function ProductsPage() {
                     Xóa
                   </Button>
                 </Popconfirm>
-              </div>
+              </div>}
             </div>
           </Col>
         ))}
@@ -351,10 +356,10 @@ export default function ProductsPage() {
             <Col span={8}>
               <Form.Item
                 name="quantity"
-                label="Số lượng tồn"
+                label={editing ? "Tồn có thể bán (cập nhật qua chứng từ)" : "Tồn đầu kỳ"}
                 rules={[{ required: true }]}
               >
-                <InputNumber min={0} style={{ width: "100%" }} />
+                <InputNumber min={0} precision={0} disabled={!!editing} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
           </Row>

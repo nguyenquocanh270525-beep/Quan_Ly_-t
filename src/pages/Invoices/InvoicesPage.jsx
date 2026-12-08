@@ -19,6 +19,7 @@ import {
   BadgeDollarSign,
 } from "lucide-react";
 import { getDB, formatVND } from "../../services/storageService";
+import { useSearchParams, useNavigate } from "react-router-dom";
 
 const METHOD_LABEL = {
   CASH: { text: "Tiền mặt", color: "green" },
@@ -27,6 +28,8 @@ const METHOD_LABEL = {
 };
 
 export default function InvoicesPage() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [methodFilter, setMethodFilter] = useState("ALL");
   const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -51,6 +54,10 @@ export default function InvoicesPage() {
       customerPhone: cust?.phone || "",
     };
   });
+
+  const openedInvoice = selectedInvoice || enrichedInvoices.find(inv => inv.invoice_id === params.get("invoice"));
+
+  const closeInvoice = () => { setSelectedInvoice(null); navigate("/invoices", { replace: true }); };
 
   const filteredInvoices = enrichedInvoices.filter((inv) => {
     const matchMethod =
@@ -250,10 +257,11 @@ export default function InvoicesPage() {
       </Card>
 
       <Modal
-        title={`Chi tiết hóa đơn ${selectedInvoice?.invoice_id || ""}`}
-        open={!!selectedInvoice}
-        onCancel={() => setSelectedInvoice(null)}
+        title={`Chi tiết hóa đơn ${openedInvoice?.invoice_id || ""}`}
+        open={!!openedInvoice}
+        onCancel={() => closeInvoice()}
         footer={[
+          <Button key="flow" onClick={() => navigate(`/flow?order=${openedInvoice?.order_id}`)}>Xem luồng đơn hàng</Button>,
           <Button
             key="print"
             icon={<Printer size={15} />}
@@ -265,32 +273,36 @@ export default function InvoicesPage() {
             key="close"
             type="primary"
             className="btn-add-primary"
-            onClick={() => setSelectedInvoice(null)}
+            onClick={() => closeInvoice()}
           >
             Đóng
           </Button>,
         ]}
       >
-        {selectedInvoice && (
-          <div className="receipt-preview-box">
+        {openedInvoice && (
+          <div className="receipt-preview-box printable-invoice">
             <Descriptions column={1} size="small" style={{ marginBottom: 14 }}>
               <Descriptions.Item label="Mã hóa đơn">
-                <strong>{selectedInvoice.invoice_id}</strong>
+                <strong>{openedInvoice.invoice_id}</strong>
               </Descriptions.Item>
               <Descriptions.Item label="Mã đơn hàng">
-                {selectedInvoice.order_id}
+                {openedInvoice.order_id}
               </Descriptions.Item>
               <Descriptions.Item label="Khách hàng">
-                {selectedInvoice.customerName}
+                {openedInvoice.customerName}
               </Descriptions.Item>
               <Descriptions.Item label="Ngày thanh toán">
-                {selectedInvoice.invoice_date}
+                {openedInvoice.invoice_date}
+              </Descriptions.Item>
+              <Descriptions.Item label="Nhân viên thu tiền">
+                {db.users?.find(user => user.user_id === openedInvoice.employee_id)?.full_name || "Dữ liệu mẫu"}
               </Descriptions.Item>
               <Descriptions.Item label="Hình thức">
-                {METHOD_LABEL[selectedInvoice.payment_method]?.text ||
-                  selectedInvoice.payment_method}
+                {METHOD_LABEL[openedInvoice.payment_method]?.text ||
+                  openedInvoice.payment_method}
               </Descriptions.Item>
             </Descriptions>
+            {openedInvoice.payment_method === "CASH" && openedInvoice.cash_received != null && <p>Tiền nhận: {formatVND(openedInvoice.cash_received)} · Tiền thừa: {formatVND(openedInvoice.change_amount)}</p>}
 
             <div
               style={{
@@ -309,7 +321,7 @@ export default function InvoicesPage() {
               >
                 Sản phẩm đã mua
               </div>
-              {(selectedInvoice.order?.items || []).map((it, i) => (
+              {(openedInvoice.order?.items || []).map((it, i) => (
                 <div
                   key={`${it.product_id}-${i}`}
                   style={{
@@ -340,7 +352,7 @@ export default function InvoicesPage() {
               <span
                 style={{ fontWeight: 800, fontSize: 18, color: "#b45309" }}
               >
-                {formatVND(selectedInvoice.total_amount)}
+                {formatVND(openedInvoice.total_amount)}
               </span>
             </div>
           </div>

@@ -23,6 +23,8 @@ import {
   formatVND,
   payOrderService,
 } from "../../services/storageService";
+import { useAuth } from "../../contexts/AuthContext";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 const PAYMENT_METHODS = [
   {
@@ -43,8 +45,12 @@ const PAYMENT_METHODS = [
 ];
 
 export default function PaymentsPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [lastInvoice, setLastInvoice] = useState(null);
   const [, setTick] = useState(0);
-  const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [selectedOrderId, setSelectedOrderId] = useState(params.get("order"));
   const [method, setMethod] = useState("CASH");
   const [cashReceived, setCashReceived] = useState(0);
 
@@ -83,7 +89,8 @@ export default function PaymentsPage() {
   const handlePay = () => {
     if (!activeOrder) return;
     try {
-      const { invoice } = payOrderService(activeOrder.order_id, method);
+      const { invoice } = payOrderService(activeOrder.order_id, method, cashReceived, user.user_id);
+      setLastInvoice(invoice);
       message.success(
         `Đã thanh toán đơn ${activeOrder.order_id} • Xuất hóa đơn ${invoice.invoice_id}`
       );
@@ -107,6 +114,7 @@ export default function PaymentsPage() {
 
   return (
     <div>
+      {lastInvoice && <Card size="small" style={{ marginBottom: 18 }}><Space wrap><strong>Đã bàn giao {lastInvoice.order_id} → {lastInvoice.invoice_id} → Báo cáo doanh thu</strong><Button onClick={() => navigate(`/invoices?invoice=${lastInvoice.invoice_id}`)}>Xem / In hóa đơn</Button><Button onClick={() => navigate(`/flow?order=${lastInvoice.order_id}`)}>Xem luồng xử lý</Button></Space></Card>}
       {/* 3 thẻ tóm tắt quầy thu ngân */}
       <Row gutter={[16, 16]} style={{ marginBottom: 18 }}>
         <Col xs={24} md={8}>
@@ -426,6 +434,7 @@ export default function PaymentsPage() {
                   icon={<CheckCircle2 size={18} />}
                   className="btn-add-primary"
                   onClick={handlePay}
+                  disabled={method === "CASH" && cashReceived < activeOrder.total_amount}
                   style={{ height: 46, fontSize: 15 }}
                 >
                   Xác nhận thanh toán & Xuất HĐ

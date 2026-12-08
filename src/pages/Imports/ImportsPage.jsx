@@ -50,7 +50,7 @@ export default function ImportsPage() {
 
   const handleProductChange = (prodId) => {
     const found = db.products.find((p) => p.product_id === prodId);
-    if (found && !form.getFieldValue("import_price")) {
+    if (found) {
       form.setFieldsValue({ import_price: found.import_price });
     }
   };
@@ -286,6 +286,7 @@ export default function ImportsPage() {
                   >
                     <InputNumber
                       min={1}
+                      precision={0}
                       placeholder="SL"
                       style={{ width: "100%" }}
                     />

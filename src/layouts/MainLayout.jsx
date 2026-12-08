@@ -1,5 +1,5 @@
 import React from "react";
-import { Layout, Menu, Button, Tag, Typography, Space, ConfigProvider } from "antd";
+import { Layout, Menu, Button, Tag, Typography, Space, ConfigProvider, Popconfirm, message } from "antd";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -14,24 +14,21 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { initDatabase } from "../services/storageService";
+import { ROLE_PATHS } from "../services/workflow";
+import WorkflowNotice from "../components/WorkflowNotice";
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
-
-const ROLE_MENUS = {
-  Admin: ["/", "/orders", "/products", "/imports", "/payments", "/invoices"],
-  Staff: ["/", "/orders", "/products"],
-  Cashier: ["/", "/payments", "/invoices"],
-};
 
 export default function MainLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const allowedPaths = ROLE_MENUS[user?.role] || ["/"];
+  const allowedPaths = ROLE_PATHS[user?.role] || ["/flow"];
 
   const allItems = [
+    { key: "/flow", icon: <FileText size={17} />, label: "Luồng thông tin" },
     { key: "/", icon: <LayoutDashboard size={17} />, label: "Tổng quan" },
     { key: "/orders", icon: <ShoppingCart size={17} />, label: "Bán hàng POS" },
     { key: "/products", icon: <Smartphone size={17} />, label: "Sản phẩm & Kho" },
@@ -41,8 +38,10 @@ export default function MainLayout() {
   ].filter((item) => allowedPaths.includes(item.key));
 
   const handleResetDemo = async () => {
-    await initDatabase(true);
-    window.location.reload();
+    try {
+      await initDatabase(true);
+      window.location.reload();
+    } catch (err) { message.error(err.message); }
   };
 
   return (
@@ -139,9 +138,11 @@ export default function MainLayout() {
             </Space>
 
             <Space>
-              <Button icon={<RotateCcw size={14} />} onClick={handleResetDemo} size="small">
+              {user?.role === "Admin" && <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Các chứng từ và nhật ký bạn tạo sẽ được thay bằng dữ liệu ban đầu." onConfirm={handleResetDemo} okText="Khôi phục" cancelText="Giữ dữ liệu">
+              <Button icon={<RotateCcw size={14} />} size="small">
                 Khôi phục dữ liệu mẫu
               </Button>
+              </Popconfirm>}
               <Button danger icon={<LogOut size={14} />} onClick={logout} size="small">
                 Đăng xuất
               </Button>
@@ -149,6 +150,7 @@ export default function MainLayout() {
           </Header>
 
           <Content style={{ margin: 22 }}>
+            <WorkflowNotice />
             <Outlet />
           </Content>
         </Layout>

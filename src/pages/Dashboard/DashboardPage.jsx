@@ -50,10 +50,10 @@ export default function DashboardPage() {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, revenue]) => ({ date, revenue }));
 
-  // Tính sản phẩm bán chạy từ các đơn hàng hợp lệ (PAID hoặc PENDING)
+  // Chỉ ghi nhận đã bán sau khi thu tiền.
   const soldQtyMap = {};
   (db.orders || [])
-    .filter((o) => o.status !== "CANCELLED")
+    .filter((o) => o.status === "PAID")
     .forEach((o) => {
       (o.items || []).forEach((item) => {
         soldQtyMap[item.product_id] =
@@ -120,7 +120,7 @@ export default function DashboardPage() {
     },
     {
       key: "stock",
-      title: "Tổng tồn kho",
+      title: "Tồn có thể bán",
       value: totalStock,
       sub: `${(db.products || []).length} mặt hàng • ${lowStockProducts.length} sắp hết`,
       icon: <Boxes size={20} color="#0f766e" />,
