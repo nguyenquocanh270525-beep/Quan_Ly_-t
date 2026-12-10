@@ -10,7 +10,6 @@ import {
   FileText,
   LogOut,
   RotateCcw,
-  Store,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { initDatabase } from "../services/storageService";
@@ -73,34 +72,16 @@ export default function MainLayout() {
             borderRight: "1px solid #ebe6dc",
           }}
         >
-          <div
-            style={{
-              padding: "18px 20px",
-              borderBottom: "1px solid #f1ece1",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: "linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)",
-                color: "#fff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Store size={19} />
+          <div className="store-brand">
+            <div className="store-brand-icon" aria-hidden="true">
+              <Smartphone size={24} strokeWidth={2.2} />
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 15, color: "#1e293b", lineHeight: 1.2 }}>
-                MobileCafe POS
+            <div className="store-brand-copy">
+              <div className="store-brand-name">
+                <span>Thế Giới</span>{" "}
+                <span>Di Động</span>
               </div>
-              <div style={{ fontSize: 11, color: "#78716c" }}>Quản lý cửa hàng ĐT</div>
+              <div className="store-brand-caption">Hệ thống quản lý bán hàng</div>
             </div>
           </div>
 

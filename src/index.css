@@ -2,6 +2,44 @@
   box-sizing: border-box;
 }
 
+.store-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 18px;
+  border-bottom: 1px solid #eee5cf;
+  background: linear-gradient(135deg, #fff9df, #fffdf9 85%);
+}
+
+.store-brand-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 48px;
+  border: 1px solid #edc63a;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffe778, #ffd429);
+  color: #25251f;
+  box-shadow: 0 5px 12px -6px rgb(156 117 0 / 35%);
+}
+
+.store-brand-copy { min-width: 0; }
+.store-brand-name {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.45px;
+  color: #25251f;
+}
+.store-brand-name span { display: block; }
+.store-brand-caption {
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #84754d;
+}
+
 body {
   margin: 0;
   background-color: #f6f4f0;
